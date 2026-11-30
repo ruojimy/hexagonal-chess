@@ -1,0 +1,9 @@
+node_modules/
+.venv*/
+__pycache__/
+*.pyc
+*.log
+online-data/
+*.p12
+*.keystore
+*.key

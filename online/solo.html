@@ -1,0 +1,16 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>六边形国际象棋 · 单机对弈</title><link rel="stylesheet" href="/src/styles.css"><style>.back{display:block;padding:8px 20px;color:#245e44}.evolution-action-row,.evolution-parallel-row{display:none!important}</style></head><body><a class="back" href="/">← 公共大厅与志愿训练</a><div id="root"></div><script type="module">
+const champions=await Promise.all(['classic','dark-reveal'].map(v=>fetch('/api/champion?variant='+v).then(r=>r.json())));
+const workers=new Map();
+window.hexClub={
+ champion:variant=>champions[variant==='dark-reveal'?1:0],
+ move(level,state,weights){
+   let w=workers.get(level);if(!w){w=level==='alphazero'?new Worker('/az-worker.js'):new Worker('/solo-worker.js',{type:'module'});workers.set(level,w);}
+   // AI turns can be cancelled in the game UI. Serialize requests per worker.
+   const prior=w.pending||Promise.resolve();
+   const job=prior.catch(()=>{}).then(()=>new Promise((resolve,reject)=>{
+     w.onmessage=({data})=>data.error?reject(Error(data.error)):resolve(data);
+     w.onerror=e=>{workers.delete(level);w.terminate();reject(Error(e.message||'加载 AI 失败'));};w.postMessage({state,weights});
+   }));w.pending=job;return job;
+ }
+};await import('/src/app.js');
+</script></body></html>

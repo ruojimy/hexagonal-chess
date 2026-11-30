@@ -1,0 +1,15 @@
+{
+  "name": "hex-international-chess",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "online": "node online/server.mjs",
+    "receive": "node online/receive.mjs",
+    "dev": "node server.js",
+    "build": "node build-offline.js",
+    "benchmark:table-engine": "node scripts/benchmark-table-engine.mjs",
+    "test:gpu-leaf": "node scripts/test-phi-wt-gpu.mjs",
+    "test:evolution-pipeline": "node scripts/test-game-state-fastpath.mjs && node scripts/test-search-make-unmake.mjs && node scripts/test-phi-prescreen.mjs && node scripts/test-evolution-pipeline.mjs && node scripts/test-evolution-worker-pool.mjs"
+  }
+}
