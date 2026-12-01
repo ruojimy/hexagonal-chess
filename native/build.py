@@ -95,12 +95,14 @@ for f in ["LICENSE.txt","LICENSE"]:
 nodeLicense=Path(shutil.which("node")).parent/"LICENSE"
 if nodeLicense.exists():copy(nodeLicense,windows/"Node-LICENSE.txt")
 csc=Path(os.environ["WINDIR"])/"Microsoft.NET/Framework64/v4.0.30319/csc.exe"
-run(csc,"/nologo","/target:winexe","/platform:x64","/utf8output","/r:System.Windows.Forms.dll","/r:System.Drawing.dll","/r:System.Web.Extensions.dll","/r:System.Net.Http.dll","/r:"+str(windows/"Microsoft.Web.WebView2.Core.dll"),"/r:"+str(windows/"Microsoft.Web.WebView2.WinForms.dll"),"/out:"+str(windows/"HexChess.exe"),src/"WindowsGame.cs")
+copy(src/"HexChess.exe.config",windows/"HexChess.exe.config")
+win_flags=["/nologo","/target:winexe","/platform:x64","/win32icon:"+str(src/"chess.ico"),"/win32manifest:"+str(src/"windows.manifest")]
+run(csc,*win_flags,"/utf8output","/r:System.Windows.Forms.dll","/r:System.Drawing.dll","/r:System.Web.Extensions.dll","/r:System.Net.Http.dll","/r:"+str(windows/"Microsoft.Web.WebView2.Core.dll"),"/r:"+str(windows/"Microsoft.Web.WebView2.WinForms.dll"),"/out:"+str(windows/"HexChess.exe"),src/"WindowsGame.cs",src/"Version.cs")
 payload=tmp/"payload.zip"
 zipped(windows,payload)
 key=hashlib.sha256(payload.read_bytes()).hexdigest()[:16]
 (tmp/"BuildId.cs").write_text('class BuildId {public const string Value="'+key+'";}',encoding="utf-8")
 exe=out/"六边形国际象棋-Windows-x64.exe"
-run(csc,"/nologo","/target:winexe","/platform:x64","/r:System.Windows.Forms.dll","/r:System.IO.Compression.dll","/r:System.IO.Compression.FileSystem.dll","/resource:"+str(payload)+",payload.zip","/out:"+str(exe),src/"Launcher.cs",tmp/"BuildId.cs")
+run(csc,*win_flags,"/r:System.Windows.Forms.dll","/r:System.IO.Compression.dll","/r:System.IO.Compression.FileSystem.dll","/resource:"+str(payload)+",payload.zip","/out:"+str(exe),src/"Launcher.cs",tmp/"BuildId.cs",src/"Version.cs")
 for p in (apk,exe):print(p.name,p.stat().st_size,hashlib.sha256(p.read_bytes()).hexdigest())
 

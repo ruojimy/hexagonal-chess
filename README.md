@@ -4,8 +4,8 @@
 
 ## 下载与联机
 
-- [Windows 客户端](https://47.119.190.111/download/HexChess-Windows-x64.exe)
-- [Android 客户端](https://47.119.190.111/download/HexChess-Android.apk)
+- [Windows 客户端](https://github.com/ruojimy/hexagonal-chess/releases/latest/download/HexChess-Windows-x64.exe)
+- [Android 客户端](https://github.com/ruojimy/hexagonal-chess/releases/latest/download/HexChess-Android.apk)
 - [公共大厅](https://47.119.190.111/)
 
 打开客户端后，一人创建房间，另一人加入。Windows 客户端还可以在本机开启大厅，供局域网或具备连接条件的 IPv6 玩家直连。

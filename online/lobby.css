@@ -1,1 +1,15 @@
 .club{max-width:740px;margin:0 auto;padding:26px 16px 55px;color:#18362c}.club header,.club .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.club header{padding:14px 0 20px;border-bottom:2px solid #256049}.club header small{color:#546c60;font-size:15px}.club h1{margin:4px 0 0;font-size:clamp(30px,6vw,44px)}.club h2{font-size:21px;margin:0}.club section,.club details{background:#fff;padding:18px 20px;border:1px solid #d5dfd7;border-radius:12px;margin:16px 0}.club #board{display:block;margin:12px auto;max-height:72vh;width:100%;touch-action:manipulation}.club button,.club select,.club a{font:inherit;cursor:pointer}.club button,.club select{padding:7px 12px}.club a{color:#185b42}.club .primary{background:#245e44;color:white}.club p{line-height:1.55}.club #list{margin:14px 0}.club .roomrow{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid #e0e6df}.club #notice:not(:empty){background:#f7ead5;padding:8px 12px}.club #notice:empty,.club [hidden]{display:none}.club #promotion button{margin:3px}.club .cell-group{cursor:pointer}
+.club button, .club select {
+  min-height: 38px;
+  border: 1px solid #bacac1;
+  border-radius: 8px;
+  background: #fff;
+  color: #213d32;
+}
+.club .primary { border-color: #245e44; }
+.club #inviteText { overflow-wrap: anywhere; }
+@media (max-width: 680px) {
+  .club { padding: 12px 8px 32px; }
+  .club #match { padding: 12px 4px; }
+  .club #match > :not(svg) { margin-inline: 8px; }
+}

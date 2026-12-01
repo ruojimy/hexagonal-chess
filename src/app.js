@@ -320,7 +320,7 @@ function render() {
         <div class="topbar">
           <div>
             <h1>\u516d\u8fb9\u5f62\u56fd\u9645\u8c61\u68cb</h1>
-            <p>${escapeHtml(boardState.status)} \u00b7 ${variantLabel(boardState)} \u00b7 \u89c4\u5219\u7248\u672c ${RULE_VERSION}</p>
+            <p>${escapeHtml(boardState.status)} \u00b7 ${variantLabel(boardState)}<span class="rule-version"> \u00b7 \u89c4\u5219\u7248\u672c ${RULE_VERSION}</span></p>
           </div>
           <div class="turn-chip ${boardState.turn}">
             <span class="icon">&#9679;</span>
@@ -642,12 +642,14 @@ function renderBoard(boardState, selected, legalByKey, checked) {
       const selectedHere = selected?.c === c && selected?.r === r;
       const tone = tileTone(c, r);
       const isKingCheck = piece?.type === "king" && !piece.hidden && piece.side === boardState.turn && checked;
+      const points = hexPoints(center.x, center.y);
       html += `
         <g class="cell-group" data-cell="${c},${r}">
           <polygon
-            points="${hexPoints(center.x, center.y)}"
+            points="${points}"
             class="hex tone-${tone} ${selectedHere ? "selected" : ""} ${move ? "legal" : ""} ${move?.captureId || move?.enPassantCaptureId ? "capture" : ""} ${isKingCheck ? "check" : ""}"
           ></polygon>
+          ${selectedHere ? `<polygon class="selection-ring" points="${points}"></polygon>` : ""}
           ${showCoords ? `<text class="coord-label" x="${center.x}" y="${center.y + 20}">${c},${r}</text>` : ""}
           ${move && !move.captureId && !move.enPassantCaptureId ? `<circle class="move-dot" cx="${center.x}" cy="${center.y}" r="5"></circle>` : ""}
           ${move?.captureId || move?.enPassantCaptureId ? `<circle class="capture-ring" cx="${center.x}" cy="${center.y}" r="19"></circle>` : ""}

@@ -35,7 +35,14 @@ function draw(){
     const x=41+(c-1)*46.5,y=38+(10-r)*53.69+(c%2?26.85:0),p=g.pieces.find(p=>p.c===c&&p.r===r);
     const legal=moves.some(m=>m.to.c===c&&m.to.r===r||(p&&m.rook===p.id));
     const points=Array.from({length:6},(_,i)=>[x+31*Math.cos(i*Math.PI/3),y+31*Math.sin(i*Math.PI/3)].join(',')).join(' ');
-    cells.push('<g class="cell-group" data-c="'+c+'" data-r="'+r+'"><polygon class="hex tone-'+((r+(c%2?1:0))%3)+(p?.id===selected?' selected':'')+(legal?' legal':'')+'" points="'+points+'"/>'+(p?'<g class="piece-token '+p.side+'"><circle cx="'+x+'" cy="'+y+'" r="20"/><text x="'+x+'" y="'+(y+7)+'">'+(PIECES[p.type]||'暗')+'</text></g>':'')+(legal?'<circle class="move-dot" cx="'+x+'" cy="'+(p?y+18:y)+'" r="5"/>':'')+'</g>');
+    const chosen = p && p.id === selected;
+    const tone = (r + (c % 2 ? 1 : 0)) % 3;
+    cells.push(`<g class="cell-group" data-c="${c}" data-r="${r}">
+      <polygon class="hex tone-${tone} ${chosen ? 'selected' : ''} ${legal ? 'legal' : ''}" points="${points}"/>
+      ${chosen ? `<polygon class="selection-ring" points="${points}"/>` : ''}
+      ${p ? `<g class="piece-token ${p.side} ${p.type ? '' : 'hidden'}"><circle cx="${x}" cy="${y}" r="20"/><text x="${x}" y="${y+7}">${PIECES[p.type] || '暗'}</text></g>` : ''}
+      ${legal ? `<circle class="move-dot" cx="${x}" cy="${p ? y+18 : y}" r="5"/>` : ''}
+    </g>`);
   }
   $('board').innerHTML=cells.join('');$('promotion').replaceChildren();
   if(g.promotion&&g.side===g.turn&&!g.winner)for(const side of ['red','green'])for(const type of Object.keys(PIECES).filter(t=>t!=='king'&&(t!=='pawn'||side!==g.side)))$('promotion').append(button('升为'+SIDES[side].short+PIECES[type],()=>play({side,type})));

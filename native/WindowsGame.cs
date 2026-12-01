@@ -14,6 +14,8 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
 class Game : Form {
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    static extern uint GetDpiForWindow(IntPtr window);
     readonly WebView2 web = new WebView2();
     readonly JavaScriptSerializer json = new JavaScriptSerializer();
     readonly HttpClient client = new HttpClient(new HttpClientHandler { AllowAutoRedirect=false }) { Timeout=TimeSpan.FromSeconds(33) };
@@ -23,9 +25,14 @@ class Game : Form {
     Game() {
         ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
         ServicePointManager.DefaultConnectionLimit=12;
-        Text="六边形国际象棋"; Width=1040; Height=850; StartPosition=FormStartPosition.CenterScreen;
+        Text="六边形国际象棋";
+        Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+        AutoScaleDimensions=new System.Drawing.SizeF(96,96);
+        AutoScaleMode=AutoScaleMode.Dpi;
+        StartPosition=FormStartPosition.CenterScreen;
         web.Dock=DockStyle.Fill; Controls.Add(web);
         Shown+=async (s,e)=>{try{
+            FitInitialWindow();
             var env=await CoreWebView2Environment.CreateAsync(null,Path.Combine(cache,"WebView"),null);
             await web.EnsureCoreWebView2Async(env);
             web.CoreWebView2.SetVirtualHostNameToFolderMapping("hexchess.local",Path.Combine(home,"web"),CoreWebView2HostResourceAccessKind.DenyCors);
@@ -35,6 +42,15 @@ class Game : Form {
             web.Source=new Uri("https://hexchess.local/index.html");
         }catch(Exception ex){MessageBox.Show("游戏启动失败。请检查 Microsoft Edge WebView2 Runtime。\n"+ex.Message);Close();}};
         FormClosed+=(s,e)=>{if(host!=null&&!host.HasExited)host.Kill();client.Dispose();};
+    }
+    void FitInitialWindow() {
+        var work=Screen.FromHandle(Handle).WorkingArea;
+        double scale;
+        try { scale=GetDpiForWindow(Handle)/96.0; }
+        catch(EntryPointNotFoundException) { using(var g=CreateGraphics())scale=g.DpiX/96.0; }
+        Size=new System.Drawing.Size(Math.Min(work.Width,(int)Math.Round(1040*scale)),
+                                     Math.Min(work.Height,(int)Math.Round(850*scale)));
+        CenterToScreen();
     }
     static string Str(Dictionary<string,object> d,string k){object v;return d.TryGetValue(k,out v)?Convert.ToString(v):"";}
     static Uri Target(string endpoint,string path) {
