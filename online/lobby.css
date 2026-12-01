@@ -8,6 +8,11 @@
 }
 .club .primary { border-color: #245e44; }
 .club #inviteText { overflow-wrap: anywhere; }
+.club #resignDialog { width: min(360px, 90vw); padding: 20px; color: #20382b; border: 1px solid #bacac1; border-radius: 12px; }
+.club #resignDialog::backdrop { background: rgb(14 29 23 / 45%); }
+.club #resignTitle { margin: 0; font-size: 20px; }
+.club .dialog-actions { display: flex; gap: 12px; justify-content: flex-end; }
+.club #confirmResign { background: #9b3034; border-color: #9b3034; color: white; }
 .club .room-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-block: 10px; }
 .club .room-actions:empty { display: none; }
 .club #customTime input { width: 4.3em; font: inherit; padding: 6px; }

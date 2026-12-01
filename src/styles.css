@@ -507,12 +507,11 @@ h1 {
   font-weight: 820;
 }
 
-.captured-grid .red {
-  background: #df433f;
-}
-
-.captured-grid .green {
-  background: #55a947;
+.captured-grid .captured-icon {
+  display: block;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
 }
 
 .known-captures {
@@ -534,11 +533,6 @@ h1 {
 .known-capture-title.muted {
   margin-top: 2px;
   color: #7c8884;
-}
-
-.captured-grid .hidden-capture {
-  background: #26312e;
-  border: 2px solid #f3d37a;
 }
 
 .captured-grid .empty-token {

@@ -69,6 +69,34 @@ try{
     s=await snap(guest.key);assert(s.closed);assert.equal(s.rematch,null);
     assert.equal((await post(guest.key,'rematch',s.revision,{decision:'offer',swap:true}))[0],409);
   }
+  for(const variant of ['classic','dark-reveal']){
+    const caps={roomControls:1,drawOffers:true};
+    const [,host]=await api('/api/rooms','POST',{...caps,variant,seconds:60});
+    const path='/api/rooms/'+host.id;
+    const [,guest]=await api(path+'/join','POST',caps);
+    const snap=async(key)=>(await api(path,'GET',undefined,key))[1];
+    const decide=(key,rev,decision,route='draw')=>api(path+'/'+route,'POST',{rev,decision,swap:false},key);
+    const offer=async()=> (await decide(host.key,(await snap(host.key)).revision,'offer'))[1];
+    let pending=await offer();assert(pending.drawOffer.mine);assert.equal(pending.clock.active,'red');
+    assert.equal((await decide(host.key,pending.revision,'accept'))[0],409);
+    assert.equal((await decide(guest.key,pending.revision,'accept','rematch'))[0],409);
+    assert.equal((await decide(guest.key,pending.revision,'cancel'))[0],409);
+    assert.equal((await decide(guest.key,pending.revision,'decline'))[1].winner,null);
+    pending=await offer();assert.equal((await decide(host.key,pending.revision,'cancel'))[1].drawOffer,null);
+    pending=await offer();
+    const play=(key,piece,rev)=>api(path+'/play','POST',{piece,i:0,rev},key);
+    let [,moved]=await play(host.key,pending.pieces.find(p=>p.c===5&&p.r===2).id,pending.revision);
+    assert(moved.drawOffer.mine);assert.equal(moved.clock.active,'green');
+    [,moved]=await play(guest.key,moved.pieces.find(p=>p.c===5&&p.r===9).id,moved.revision);
+    assert.equal(moved.drawOffer,null);
+    pending=await offer();
+    const [,drawn]=await decide(guest.key,pending.revision,'accept');assert.equal(drawn.winner,'draw');assert.equal(drawn.clock.active,null);
+    assert.equal(drawn.drawOffer,null);assert.equal((await snap(host.key)).winner,'draw');
+    assert.equal((await decide(guest.key,pending.revision,'accept'))[0],409);
+    const [,again]=await decide(guest.key,drawn.revision,'offer','rematch');
+    const [,fresh]=await decide(host.key,again.revision,'accept','rematch');assert.equal(fresh.winner,null);assert.equal(fresh.round,2);
+    await api(path+'/leave','POST',{},host.key);
+  }
   const [,timed]=await api('/api/rooms','POST',{variant:'classic',seconds:2,roomControls:1});
   const timedPath='/api/rooms/'+timed.id;
   const getTimed=async()=> (await api(timedPath,'GET',undefined,timed.key))[1];

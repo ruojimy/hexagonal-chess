@@ -17,10 +17,11 @@ const nnueLeafNet = stripModuleSyntax(await readFile("src/nnueLeafNet.js", "utf8
 const tableEngine = stripModuleSyntax(await readFile("src/tableEngine.js", "utf8"));
 const ai = stripModuleSyntax(await readFile("src/ai.js", "utf8"));
 const worker = stripModuleSyntax(await readFile("src/evolution-worker.js", "utf8"));
+const pieceIcons = stripModuleSyntax(await readFile("src/pieceIcons.js", "utf8"));
 const app = stripModuleSyntax(await readFile("src/app.js", "utf8"));
 
 const workerScript = `${game}\n\n${linearLeafFeatures}\n\n${nnueLeafNet}\n\n${tableEngine}\n\n${ai}\n\n${worker}`.replaceAll("</script", "<\\/script");
-const script = `globalThis.__HEX_EVOLUTION_WORKER_SOURCE__ = ${JSON.stringify(workerScript)};\n\n${game}\n\n${linearLeafFeatures}\n\n${nnueLeafNet}\n\n${tableEngine}\n\n${ai}\n\n${app}`.replaceAll("</script", "<\\/script");
+const script = `globalThis.__HEX_EVOLUTION_WORKER_SOURCE__ = ${JSON.stringify(workerScript)};\n\n${game}\n\n${linearLeafFeatures}\n\n${nnueLeafNet}\n\n${tableEngine}\n\n${ai}\n\n${pieceIcons}\n\n${app}`.replaceAll("</script", "<\\/script");
 
 const html = `<!doctype html>
 <html lang="zh-CN">

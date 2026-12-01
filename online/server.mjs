@@ -27,7 +27,7 @@ const known = new Map(Object.entries({
   '/az-worker.js':'online/az-worker.js','/az-weights.bin':'online/az-weights.bin','/az-layout.json':'online/az-layout.json','/tf.min.js':'online/tf.min.js',
   '/hexchess-host.zip':'online/hexchess-host.zip'
 }));
-for (const file of ['game.js','app.js','styles.css','ai.js','tableEngine.js','nnueLeafNet.js','linearLeafFeatures.js','evolution-worker.js']) known.set('/src/'+file,'src/'+file);
+for (const file of ['game.js','pieceIcons.js','app.js','styles.css','ai.js','tableEngine.js','nnueLeafNet.js','linearLeafFeatures.js','evolution-worker.js']) known.set('/src/'+file,'src/'+file);
 const mime = {'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.json':'application/json','.bin':'application/octet-stream','.zip':'application/zip'};
 function limit(key, max, ms) {
   const now = stamp();
@@ -96,7 +96,9 @@ function view(room,player) {
   return {...publicRoom(room),side,isHost:player==='host',round:room.round,closed:room.closed,
     clock:room.seconds?{red:remaining(room,'red'),green:remaining(room,'green'),active:room.clock.active}:null,
     peerCanRematch:player==='host'?room.guestControls:room.hostControls,
-    rematch:room.offer?{mine:room.offer.by===player,swap:room.offer.swap}:null,
+    canDraw:room.hostDraw&&room.guestDraw,
+    drawOffer:room.offer?.kind==='draw'?{mine:room.offer.by===player}:null,
+    rematch:room.offer?.kind==='rematch'?{mine:room.offer.by===player,swap:room.offer.swap}:null,
     turn:state.turn,status:state.status,winner:state.winner,promotion:!!state.pendingPromotion,
     pieces:state.pieces.map(p=>({id:p.id,c:p.c,r:p.r,side:p.side,type:p.hidden?null:p.type,face:p.hidden?p.moveType:null})),
     captured:state.captured.map(p=>({side:p.side,type:p.hiddenAtCapture && p.capturedBy!==side?null:p.type})),
@@ -165,9 +167,10 @@ const server=http.createServer(async(req,res)=>{
       if(!Number.isSafeInteger(seconds)||seconds<0||seconds>7200)fail(400,'每方总用时可选不限时或 1 秒至 120 分钟');
       const id=randomBytes(5).toString('hex'),room={id,host:token(),guest:null,hostSide,round:1,closed:false,offer:null,state:newBoard(b.variant),revision:0,updated:stamp(),watch:new Map(),last:null};
       room.seconds=seconds;resetClock(room);room.hostControls=b.roomControls===1;room.guestControls=false;
+      room.hostDraw=b.drawOffers===true;room.guestDraw=false;
       rooms.set(id,room);return send(res,201,{id,key:room.host,side:hostSide});
     }
-    const m=path.match(/^\/api\/rooms\/([a-f0-9]{10})(?:\/(join|moves|play|leave|seat|rematch|resign))?$/);
+    const m=path.match(/^\/api\/rooms\/([a-f0-9]{10})(?:\/(join|moves|play|leave|seat|rematch|resign|draw))?$/);
     const room=m&&rooms.get(m[1]);if(!room) fail(404,'房间已关闭或不存在');
     const action=m[2];const b=req.method==='POST'?await body(req):{};
     if(rooms.get(room.id)!==room) fail(404,'房间已关闭');
@@ -175,6 +178,7 @@ const server=http.createServer(async(req,res)=>{
     if(req.method==='POST'&&action==='join'){
       if(room.guest||room.closed) fail(409,'房间已满或已结束');
       if(room.seconds&&b.roomControls!==1)fail(409,'请更新客户端后加入限时对局');
+      room.guestDraw=b.drawOffers===true;
       room.guestControls=b.roomControls===1;room.guest=token();startClock(room);notify(room);return send(res,200,{id:room.id,key:room.guest,side:opposite(room.hostSide)});
     }
     const key=req.headers.authorization?.slice(7);
@@ -195,7 +199,7 @@ const server=http.createServer(async(req,res)=>{
       }
       if(!room.guest)rooms.delete(room.id);return send(res,200,{ok:true});
     }
-    if(req.method==='POST'&&['seat','rematch','resign'].includes(action)){
+    if(req.method==='POST'&&['seat','rematch','resign','draw'].includes(action)){
       if(room.closed||b.rev!==room.revision)fail(409,'房间已更新，请查看当前状态');
       if(action==='resign'){
         if(!room.guest||room.state.winner)fail(409,'当前无法认输');
@@ -208,15 +212,22 @@ const server=http.createServer(async(req,res)=>{
         room.hostSide=resolveSide(b.hostSide);
       }else{
         if(!room.guest)fail(409,'请等待对手加入');
-        if(b.decision==='offer'&&!room.offer&&typeof b.swap==='boolean'){
-          room.offer={by:player,swap:b.swap};
-        }else if(b.decision==='accept'&&room.offer&&room.offer.by!==player){
-          room.state=newBoard(room.state.variant);
-          if(room.offer.swap)room.hostSide=opposite(room.hostSide);
-          room.round++;room.last=null;room.offer=null;resetClock(room);startClock(room);
-        }else if(room.offer&&(b.decision===(room.offer.by===player?'cancel':'decline'))){
+        if(action==='draw'&&(!room.hostDraw||!room.guestDraw||room.state.winner))fail(409,'当前无法提和');
+        const offer=room.offer;
+        if(b.decision==='offer'&&!offer&&(action==='draw'||typeof b.swap==='boolean')){
+          room.offer={kind:action,by:player,swap:action==='rematch'&&b.swap};
+        }else if(offer?.kind===action&&b.decision==='accept'&&offer.by!==player){
+          if(action==='draw'){
+            stopClock(room,received);room.state.winner='draw';room.state.status='双方同意和棋';
+          }else{
+            room.state=newBoard(room.state.variant);
+            if(offer.swap)room.hostSide=opposite(room.hostSide);
+            room.round++;room.last=null;resetClock(room);startClock(room);
+          }
           room.offer=null;
-        }else fail(409,'重开请求已变更');
+        }else if(offer?.kind===action&&b.decision===(offer.by===player?'cancel':'decline')){
+          room.offer=null;
+        }else fail(409,'对局请求已变更');
       }
       notify(room);return send(res,200,view(room,player));
     }
@@ -240,7 +251,7 @@ const server=http.createServer(async(req,res)=>{
       room.state=applyMoveToState(state,p,move);room.last={from:{c:p.c,r:p.r},to:move.to};
     }
     if(room.state.moveLog.length>=1600&&!room.state.winner){room.state.winner='draw';room.state.status='达到联机步数上限，和棋';}
-    room.offer=null;
+    if(room.state.winner||room.offer?.kind!=='draw'||room.offer.by!==player)room.offer=null;
     stopClock(room,received);startClock(room);
     notify(room);return send(res,200,view(room,player));
   }catch(e){send(res,Number.isInteger(e.code)?e.code:500,{error:Number.isInteger(e.code)?e.message:'服务暂时不可用'});}

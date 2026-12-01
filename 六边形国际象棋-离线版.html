@@ -514,12 +514,11 @@ h1 {
   font-weight: 820;
 }
 
-.captured-grid .red {
-  background: #df433f;
-}
-
-.captured-grid .green {
-  background: #55a947;
+.captured-grid .captured-icon {
+  display: block;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
 }
 
 .known-captures {
@@ -541,11 +540,6 @@ h1 {
 .known-capture-title.muted {
   margin-top: 2px;
   color: #7c8884;
-}
-
-.captured-grid .hidden-capture {
-  background: #26312e;
-  border: 2px solid #f3d37a;
 }
 
 .captured-grid .empty-token {
@@ -10326,6 +10320,24 @@ function pieceCode(type) {
 
 
 
+function pieceTokenSvg(side, type, x, y) {
+  const known = Object.hasOwn(PIECES, type);
+  const color = side === "red" ? "red" : "green";
+  return `<g class="piece-token ${color}${known ? "" : " hidden"}">
+    <circle cx="${x}" cy="${y}" r="20"></circle>
+    <text x="${x}" y="${y + 7}">${known ? PIECES[type] : "暗"}</text>
+  </g>`;
+}
+
+function capturedIconSvg(side, type, description) {
+  const name = description || SIDES[side].name + (PIECES[type] || "暗子");
+  const label = name.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;");
+  return `<svg class="captured-icon" viewBox="0 0 44 44" role="img" aria-label="${label}">
+    <title>${label}</title>${pieceTokenSvg(side, type, 22, 22)}
+  </svg>`;
+}
+
+
 const EVOLUTION_TRAINING_CONFIG = getEvolutionTrainingConfig();
 const HEX_SIZE = 31;
 const HEX_H = Math.sqrt(3) * HEX_SIZE;
@@ -10939,22 +10951,12 @@ function renderBoard(boardState, selected, legalByKey, checked) {
           ${showCoords ? `<text class="coord-label" x="${center.x}" y="${center.y + 20}">${c},${r}</text>` : ""}
           ${move && !move.captureId && !move.enPassantCaptureId ? `<circle class="move-dot" cx="${center.x}" cy="${center.y}" r="5"></circle>` : ""}
           ${move?.captureId || move?.enPassantCaptureId ? `<circle class="capture-ring" cx="${center.x}" cy="${center.y}" r="19"></circle>` : ""}
-          ${piece ? renderPiece(piece, center) : ""}
+          ${piece ? pieceTokenSvg(piece.side, piece.hidden ? null : piece.type, center.x, center.y) : ""}
         </g>
       `;
     }
   }
   return html;
-}
-
-function renderPiece(piece, center) {
-  const label = piece.hidden ? "\u6697" : PIECES[piece.type];
-  return `
-    <g class="piece-token ${piece.side} ${piece.hidden ? "hidden" : ""}">
-      <circle cx="${center.x}" cy="${center.y}" r="20"></circle>
-      <text x="${center.x}" y="${center.y + 7}">${label}</text>
-    </g>
-  `;
 }
 
 function renderCaptured(boardState) {
@@ -10969,7 +10971,7 @@ function renderCaptured(boardState) {
   }
   return `
     <div class="captured-grid">
-      ${boardState.captured.map((piece) => `<span class="${piece.side}">${PIECES[piece.type]}</span>`).join("")}
+      ${boardState.captured.map(piece => capturedIconSvg(piece.side, piece.type)).join("")}
     </div>
   `;
 }
@@ -11001,14 +11003,13 @@ function renderKnownCapturedFor(boardState, viewerSide) {
 
 function renderTakenCapturedPiece(piece) {
   const wasHidden = Boolean(piece.hiddenAtCapture);
-  const label = PIECES[piece.type];
-  return `<span class="${piece.side}" title="${escapeHtml(`${SIDES[piece.capturedBy].name}\u5403\u5230${SIDES[piece.side].name}${wasHidden ? "\u6697" : ""}${PIECES[piece.type]}`)}">${label}</span>`;
+  const description = `${SIDES[piece.capturedBy].name}吃到${SIDES[piece.side].name}${wasHidden ? "暗" : ""}${PIECES[piece.type]}`;
+  return capturedIconSvg(piece.side, piece.type, description);
 }
 
 function renderLostCapturedPiece(piece, viewerSide) {
   const canSeeType = !piece.hiddenAtCapture;
-  const label = canSeeType ? PIECES[piece.type] : "\u6697";
-  return `<span class="${piece.side} ${canSeeType ? "" : "hidden-capture"}" title="${escapeHtml(captureKnowledgeTitle(piece, viewerSide, canSeeType))}">${label}</span>`;
+  return capturedIconSvg(piece.side, canSeeType ? piece.type : null, captureKnowledgeTitle(piece, viewerSide, canSeeType));
 }
 
 function captureKnowledgeTitle(piece, viewerSide, canSeeType) {

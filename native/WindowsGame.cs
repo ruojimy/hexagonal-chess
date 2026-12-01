@@ -57,7 +57,7 @@ class Game : Form {
         Uri u;IPAddress ip;
         if(!Uri.TryCreate(endpoint,UriKind.Absolute,out u)||u.UserInfo!=""||u.AbsolutePath!="/"||u.Query!=""||u.Fragment!=""||
           !(u.Scheme=="http"||u.Scheme=="https")||!IPAddress.TryParse(u.Host.Trim('[',']'),out ip))throw new Exception("直连地址需要填写 IPv4 或 IPv6 地址");
-        if(!System.Text.RegularExpressions.Regex.IsMatch(path,@"^/api/(rooms(?:/[0-9a-f]{10}(?:/(?:join|moves|play|leave|seat|rematch|resign))?)?|champion|candidates)(?:\?[^#\s]*)?$"))throw new Exception("未知请求");
+        if(!System.Text.RegularExpressions.Regex.IsMatch(path,@"^/api/(rooms(?:/[0-9a-f]{10}(?:/(?:join|moves|play|leave|seat|rematch|resign|draw))?)?|champion|candidates)(?:\?[^#\s]*)?$"))throw new Exception("未知请求");
         return new Uri(u,path);
     }
     async Task<string> StartHost() {

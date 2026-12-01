@@ -1,4 +1,5 @@
 import {PIECES,SIDES,tileTone} from '/src/game.js?v=rooms-1.3';
+import {pieceTokenSvg,capturedIconSvg} from '/src/pieceIcons.js';
 const $=id=>document.getElementById(id);
 const label=v=>v==='classic'?'经典':'揭棋';
 let seat=JSON.parse(sessionStorage.getItem('hex-seat')||'null'), game=null, selected=null, moves=[], busy=false, serial=0;
@@ -49,8 +50,22 @@ async function watch(epoch){
     if(epoch!==serial)return;if(next){apply(next);}message('');
   }catch(e){if(epoch!==serial)return;if([403,404].includes(e.status)){clearSeat();message(e.message);return;}message('连接中断，正在重连…');await new Promise(r=>setTimeout(r,2500));}}
 }
-function apply(v){if(game&&v.revision<=game.revision)return; game=v;clockStamp=performance.now();selected=null;moves=[];draw();}
-async function joinRoom(id){enter(await request('/api/rooms/'+id+'/join','POST',{roomControls:1}));}
+function apply(v){if(game&&v.revision<=game.revision)return; if($('resignDialog').open)$('resignDialog').close();game=v;clockStamp=performance.now();selected=null;moves=[];draw();}
+async function joinRoom(id){enter(await request('/api/rooms/'+id+'/join','POST',{roomControls:1,drawOffers:true}));}
+let resignSnapshot=null;
+function askResign(){
+  const dialog=$('resignDialog');
+  resignSnapshot=game;
+  dialog.showModal();
+  $('cancelResign').focus();
+}
+$('cancelResign').onclick=()=>$('resignDialog').close();
+$('confirmResign').onclick=action(async()=>{
+  const dialog=$('resignDialog');
+  if(!dialog.open)return;
+  dialog.close();
+  if(game===resignSnapshot&&seat?.id===game.id&&!game.winner&&!game.closed)await roomAction('resign',{});
+});
 async function roomAction(path,values){
   if(busy||!game)return;
   busy=true;const epoch=serial;
@@ -70,9 +85,14 @@ function drawRoomActions(g){
     }
     return;
   }
-  if(!g.winner)box.append(button('认输',async()=>{
-    if(confirm('确定认输？本局将结束，双方可以留在房间再开一局。'))await roomAction('resign',{});
-  }));
+  if(!g.winner)box.append(button('认输',askResign));
+  if(g.drawOffer){
+    const respond=decision=>roomAction('draw',{decision});
+    if(g.drawOffer.mine)box.append('已向对方提和',button('撤回提和',()=>respond('cancel')));
+    else box.append('对方向你提和',button('同意和棋',()=>respond('accept')),button('拒绝提和',()=>respond('decline')));
+    return;
+  }
+  if(!g.winner&&!g.rematch&&g.canDraw)box.append(button('提和',()=>roomAction('draw',{decision:'offer'})));
   if(!g.peerCanRematch){box.append('对手更新到 1.3 后，双方可在原房重开。');return;}
   const respond=decision=>roomAction('rematch',{decision});
   if(!g.rematch){
@@ -95,7 +115,9 @@ function draw(){
   $('turnText').textContent=active?SIDES[g.turn].name+'回合 · '+turn:turn;
   $('clocks').hidden=!g.clock;paintClocks();
   $('gameinfo').textContent='你执'+SIDES[g.side].short+' · '+(!g.joined?'等待对手加入':g.winner?g.status:g.status+' · '+(g.turn===g.side?'轮到你':'等待对手'));
-  $('taken').textContent='被吃棋子　'+g.captured.map(p=>SIDES[p.side].short+(PIECES[p.type]||'暗')).join(' ');
+  $('captureTray').innerHTML=g.captured.length
+    ? g.captured.map(p=>capturedIconSvg(p.side,p.type)).join('')
+    : '<span class="empty-token">暂无</span>';
   const cells=[];for(let c=1;c<=10;c++)for(let r=1;r<=10;r++){
     const x=41+(c-1)*46.5,y=38+(10-r)*53.69+(c%2?26.85:0),p=g.pieces.find(p=>p.c===c&&p.r===r);
     const legal=moves.some(m=>m.to.c===c&&m.to.r===r||(p&&m.rook===p.id));
@@ -107,7 +129,7 @@ function draw(){
       <polygon class="hex tone-${tone} ${chosen ? 'selected' : ''} ${legal ? 'legal' : ''}" points="${points}"/>
       ${last&&!chosen ? `<polygon class="last-move-mark" points="${points}"/>` : ''}
       ${chosen ? `<polygon class="selection-ring" points="${points}"/>` : ''}
-      ${p ? `<g class="piece-token ${p.side} ${p.type ? '' : 'hidden'}"><circle cx="${x}" cy="${y}" r="20"/><text x="${x}" y="${y+7}">${PIECES[p.type] || '暗'}</text></g>` : ''}
+      ${p ? pieceTokenSvg(p.side,p.type,x,y) : ''}
       ${legal ? `<circle class="move-dot" cx="${x}" cy="${p ? y+18 : y}" r="5"/>` : ''}
     </g>`);
   }
@@ -132,7 +154,7 @@ $('create').onclick=action(async()=>{
     seconds=m*60+s;
     if(!Number.isInteger(m)||!Number.isInteger(s)||m<0||s<0||s>59||seconds<1||seconds>7200)throw Error('请输入 1 秒至 120 分钟的每方总用时');
   }
-  busy=true;try{enter(await request('/api/rooms','POST',{variant:$('variant').value,hostSide:$('hostSide').value,roomControls:1,seconds}));}finally{busy=false;}
+  busy=true;try{enter(await request('/api/rooms','POST',{variant:$('variant').value,hostSide:$('hostSide').value,roomControls:1,drawOffers:true,seconds}));}finally{busy=false;}
 });
 $('refresh').onclick=action(refresh);
 $('leave').onclick=action(async()=>{if(!game?.winner&&game?.joined&&!confirm('退出将结束这盘棋。确定退出？'))return;await request(endpoint()+'/leave','POST',{});clearSeat();});

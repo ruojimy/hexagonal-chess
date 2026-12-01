@@ -17,6 +17,7 @@
   isKingInCheck,
   promotePawn
 } from "./game.js?v=rooms-1.3";
+import { pieceTokenSvg, capturedIconSvg } from "./pieceIcons.js";
 import {
   applyTuningTournamentResults,
   analyzeAiMoves,
@@ -642,22 +643,12 @@ function renderBoard(boardState, selected, legalByKey, checked) {
           ${showCoords ? `<text class="coord-label" x="${center.x}" y="${center.y + 20}">${c},${r}</text>` : ""}
           ${move && !move.captureId && !move.enPassantCaptureId ? `<circle class="move-dot" cx="${center.x}" cy="${center.y}" r="5"></circle>` : ""}
           ${move?.captureId || move?.enPassantCaptureId ? `<circle class="capture-ring" cx="${center.x}" cy="${center.y}" r="19"></circle>` : ""}
-          ${piece ? renderPiece(piece, center) : ""}
+          ${piece ? pieceTokenSvg(piece.side, piece.hidden ? null : piece.type, center.x, center.y) : ""}
         </g>
       `;
     }
   }
   return html;
-}
-
-function renderPiece(piece, center) {
-  const label = piece.hidden ? "\u6697" : PIECES[piece.type];
-  return `
-    <g class="piece-token ${piece.side} ${piece.hidden ? "hidden" : ""}">
-      <circle cx="${center.x}" cy="${center.y}" r="20"></circle>
-      <text x="${center.x}" y="${center.y + 7}">${label}</text>
-    </g>
-  `;
 }
 
 function renderCaptured(boardState) {
@@ -672,7 +663,7 @@ function renderCaptured(boardState) {
   }
   return `
     <div class="captured-grid">
-      ${boardState.captured.map((piece) => `<span class="${piece.side}">${PIECES[piece.type]}</span>`).join("")}
+      ${boardState.captured.map(piece => capturedIconSvg(piece.side, piece.type)).join("")}
     </div>
   `;
 }
@@ -704,14 +695,13 @@ function renderKnownCapturedFor(boardState, viewerSide) {
 
 function renderTakenCapturedPiece(piece) {
   const wasHidden = Boolean(piece.hiddenAtCapture);
-  const label = PIECES[piece.type];
-  return `<span class="${piece.side}" title="${escapeHtml(`${SIDES[piece.capturedBy].name}\u5403\u5230${SIDES[piece.side].name}${wasHidden ? "\u6697" : ""}${PIECES[piece.type]}`)}">${label}</span>`;
+  const description = `${SIDES[piece.capturedBy].name}吃到${SIDES[piece.side].name}${wasHidden ? "暗" : ""}${PIECES[piece.type]}`;
+  return capturedIconSvg(piece.side, piece.type, description);
 }
 
 function renderLostCapturedPiece(piece, viewerSide) {
   const canSeeType = !piece.hiddenAtCapture;
-  const label = canSeeType ? PIECES[piece.type] : "\u6697";
-  return `<span class="${piece.side} ${canSeeType ? "" : "hidden-capture"}" title="${escapeHtml(captureKnowledgeTitle(piece, viewerSide, canSeeType))}">${label}</span>`;
+  return capturedIconSvg(piece.side, canSeeType ? piece.type : null, captureKnowledgeTitle(piece, viewerSide, canSeeType));
 }
 
 function captureKnowledgeTitle(piece, viewerSide, canSeeType) {
