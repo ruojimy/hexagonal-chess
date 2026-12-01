@@ -1,5 +1,10 @@
 export const BOARD_SIZE = 10;
 
+export function tileTone(c, r) {
+  // Odd and even columns are offset by half a hex.
+  return (BOARD_SIZE - r + (c % 2 ? 2 : 0)) % 3;
+}
+
 export const SIDES = {
   red: {
     name: "\u7ea2\u65b9",

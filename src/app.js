@@ -2,6 +2,7 @@
   BOARD_SIZE,
   PIECES,
   SIDES,
+  tileTone,
   VARIANTS,
   applyMoveToState,
   cloneState,
@@ -15,7 +16,7 @@
   getPieceById,
   isKingInCheck,
   promotePawn
-} from "./game.js?v=20260828-evolution-v24";
+} from "./game.js?v=rooms-1.3";
 import {
   applyTuningTournamentResults,
   analyzeAiMoves,
@@ -124,18 +125,6 @@ function hexPoints(x, y) {
     points.push(`${x + HEX_SIZE * Math.cos(angle)},${y + HEX_SIZE * Math.sin(angle)}`);
   }
   return points.join(" ");
-}
-
-function tileTone(c, r) {
-  const cycle = r % 3;
-  if (c % 2 === 1) {
-    if (cycle === 1) return 2;
-    if (cycle === 2) return 1;
-    return 0;
-  }
-  if (cycle === 1) return 0;
-  if (cycle === 2) return 2;
-  return 1;
 }
 
 function getSelection() {
@@ -322,7 +311,7 @@ function render() {
             <h1>\u516d\u8fb9\u5f62\u56fd\u9645\u8c61\u68cb</h1>
             <p>${escapeHtml(boardState.status)} \u00b7 ${variantLabel(boardState)}<span class="rule-version"> \u00b7 \u89c4\u5219\u7248\u672c ${RULE_VERSION}</span></p>
           </div>
-          <div class="turn-chip ${boardState.turn}">
+          <div class="turn-chip ${boardState.turn}" role="status">
             <span class="icon">&#9679;</span>
             ${renderModeLabel(boardState)}
           </div>
@@ -386,9 +375,9 @@ function render() {
 function renderModeLabel(boardState) {
   if (appMode === "setup") return "\u6446\u5b50\u6a21\u5f0f";
   if (appMode === "review") return `\u590d\u76d8 ${reviewIndex + 1}/${timeline.length}`;
-  if (aiThinking && isAiControlled(boardState.turn)) return `${SIDES[boardState.turn].name}AI`;
-  if (isAiControlled(boardState.turn)) return `${SIDES[boardState.turn].name}AI`;
-  return SIDES[boardState.turn].name;
+  if (boardState.winner) return "对局结束";
+  if (isAiControlled(boardState.turn)) return `${SIDES[boardState.turn].name} AI 行棋`;
+  return SIDES[boardState.turn].name + "行棋";
 }
 
 function renderModeControls() {

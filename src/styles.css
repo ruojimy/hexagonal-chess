@@ -77,11 +77,15 @@ h1 {
 }
 
 .turn-chip.red {
-  color: #c93230;
+  color: #8a2527;
+  background: #ffefec;
+  border-color: #d98f88;
 }
 
 .turn-chip.green {
-  color: #3d8a36;
+  color: #205c38;
+  background: #e8f6e8;
+  border-color: #84b897;
 }
 
 .board-shell {

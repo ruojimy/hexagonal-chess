@@ -50,7 +50,7 @@ public class MainActivity extends Activity {
                     URI base=new URI(d.getString("endpoint"));
                     String scheme=base.getScheme(),host=base.getHost();
                     if(host==null||(!"http".equals(scheme)&&!"https".equals(scheme))||base.getUserInfo()!=null||!host.matches("[0-9.]+|\\[[0-9a-fA-F:.]+\\]"))throw new IOException("请填写房主 IPv4 或 IPv6 地址");
-                    String path=d.getString("path");if(!path.matches("^/api/(rooms(?:/[0-9a-f]{10}(?:/(?:join|moves|play|leave))?)?|champion|candidates)(?:\\?[^#\\s]*)?$"))throw new IOException("未知请求");
+                    String path=d.getString("path");if(!path.matches("^/api/(rooms(?:/[0-9a-f]{10}(?:/(?:join|moves|play|leave|seat|rematch|resign))?)?|champion|candidates)(?:\\?[^#\\s]*)?$"))throw new IOException("未知请求");
                     String method=d.getString("method");if(!method.equals("GET")&&!method.equals("POST"))throw new IOException("无效方法");
                     c=(HttpURLConnection)base.resolve(path).toURL().openConnection();c.setInstanceFollowRedirects(false);c.setConnectTimeout(6000);c.setReadTimeout(30000);c.setRequestMethod(method);
                     String auth=d.optString("key");if(!auth.isEmpty())c.setRequestProperty("Authorization",auth);
