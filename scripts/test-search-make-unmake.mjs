@@ -123,14 +123,42 @@ assertEquivalentCase(
   { from: { c: 2, r: 3 }, to: { c: 2, r: 4 } }
 );
 
-const sixtyHalfmove = createStateFromPieces(basePieces([
+const quietPosition = createStateFromPieces(basePieces([
   { id: "red-rook", side: "red", type: "rook", c: 2, r: 3, moved: true },
   { id: "green-rook", side: "green", type: "rook", c: 9, r: 8, moved: true }
 ]));
-sixtyHalfmove.halfmoveClock = 59;
-const sixtyMove = { from: { c: 2, r: 3 }, to: { c: 2, r: 4 } };
-assert.equal(simulateImmutable(sixtyHalfmove, getPieceById(sixtyHalfmove.pieces, "red-rook"), sixtyMove).winner, "draw");
-assertEquivalentCase("60-halfmove-draw", sixtyHalfmove, "red-rook", sixtyMove);
+const quietMove = { from: { c: 2, r: 3 }, to: { c: 2, r: 4 } };
+for (const variant of ["classic", "dark-reveal"]) {
+  const position = cloneState(quietPosition);
+  position.variant = variant;
+  if (variant === "dark-reveal") position.darkReveal = { royal: { red: {}, green: {} } };
+  for (const [before, winner] of [[59, null], [118, null], [119, "draw"]]) {
+    position.halfmoveClock = before;
+    const rook = getPieceById(position.pieces, "red-rook");
+    const next = applyMoveToState(position, rook, quietMove);
+    assert.equal(next.halfmoveClock, before + 1);
+    assert.equal(next.winner, winner);
+    if (winner) assert.match(next.status, /120 个半回合/);
+    assert.equal(simulateImmutable(position, rook, quietMove).winner, winner);
+    assertEquivalentCase(variant + "-quiet-" + before, position, rook.id, quietMove);
+  }
+  for (const capture of [false, true]) {
+    const extra = capture
+      ? [{id:"target", side:"green", type:"bishop", c:2, r:4, moved:true}]
+      : [{id:"pawn", side:"red", type:"pawn", c:4, r:3, moved:true}];
+    const reset = createStateFromPieces([...position.pieces, ...extra]);
+    reset.variant = variant;
+    reset.darkReveal = position.darkReveal;
+    reset.halfmoveClock = 119;
+    const piece = getPieceById(reset.pieces, capture ? "red-rook" : "pawn");
+    const move = getLegalMoves(piece, reset).find(m => capture ? m.captureId === "target" : !m.captureId);
+    assert.ok(move);
+    const next = applyMoveToState(reset, piece, move);
+    assert.equal(next.halfmoveClock, 0);
+    assert.equal(next.winner, null);
+    assertEquivalentCase(variant + "-reset-" + piece.id, reset, piece.id, move);
+  }
+}
 
 function moveSignatures(state) {
   return state.pieces

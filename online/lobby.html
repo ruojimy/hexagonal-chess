@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>六边形国际象棋 · 公共大厅</title><link rel="stylesheet" href="/src/styles.css"><link rel="stylesheet" href="/lobby.css?v=1.4"></head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>六边形国际象棋 · 公共大厅</title><link rel="stylesheet" href="/src/styles.css"><link rel="stylesheet" href="/lobby.css?v=1.5"></head>
 <body><main class="club"><header><div><small>六边形国际象棋</small><h1>公共大厅</h1></div><a href="/solo">单机与 AI 对弈 ↗</a></header>
 <p id="notice" aria-live="polite"></p>
 <section id="foyer"><div class="bar"><h2>等待对手</h2><button id="refresh">刷新</button></div><div id="list"></div>
@@ -9,6 +9,11 @@
 <label id="customTime" hidden><input id="customMinutes" type="number" inputmode="numeric" min="0" max="120" step="1" value="10"> 分 <input id="customSeconds" type="number" inputmode="numeric" min="0" max="59" step="1" value="0"> 秒</label>
 <button class="primary" id="create">创建房间</button></div></section>
 <section id="match" hidden><div class="bar"><h2 id="roomname"></h2><button id="leave">退出房间</button></div><p id="gameinfo" aria-live="polite"></p>
+<table id="roomScore" hidden>
+  <caption>本房战绩</caption>
+  <thead><tr><th scope="col">玩家</th><th scope="col">胜</th><th scope="col">和</th><th scope="col">负</th><th scope="col">积分</th></tr></thead>
+  <tbody></tbody>
+</table>
 <div id="roomActions" class="room-actions" aria-label="对局设置"></div>
 <dialog id="resignDialog" aria-labelledby="resignTitle" aria-describedby="resignDetail">
   <h3 id="resignTitle">确认认输？</h3><p id="resignDetail">认输后本局立即结束，对方获胜。</p>
@@ -21,4 +26,4 @@
 <details><summary>IPv4 局域网与 IPv6 直连</summary><p>房主在项目目录运行 <code>npm run online</code>，将终端打印的局域网或公网 IPv6 网址发给对方。双方进入同一大厅，再创建、加入房间。IPv6 直连需要房主网络允许对方连接 TCP 5186。</p></details>
 <p><a href="/hexchess-host.zip" download>下载直连房主包（需要 Node.js 18 或更高版本）</a></p>
 <section><h2>安装游戏</h2><p><a href="https://47.119.190.111/download/HexChess-Windows-x64.exe" download>Windows x64 客户端</a> · <a href="https://47.119.190.111/download/HexChess-Android.apk" download>Android 安装包</a></p></section>
-</main><script type="module" src="/lobby.js?v=1.4"></script></body></html>
+</main><script type="module" src="/lobby.js?v=1.5"></script></body></html>

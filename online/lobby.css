@@ -15,6 +15,12 @@
 .club #confirmResign { background: #9b3034; border-color: #9b3034; color: white; }
 .club .room-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-block: 10px; }
 .club .room-actions:empty { display: none; }
+.club #roomScore { border-collapse: collapse; width: min(100%, 34rem); margin-block: 10px 14px; font-variant-numeric: tabular-nums; }
+.club #roomScore caption { text-align: left; font-weight: 700; margin-bottom: 4px; }
+.club #roomScore th, .club #roomScore td { padding: 3px 6px; text-align: center; border-bottom: 1px solid #dce5df; }
+.club #roomScore th:first-child { text-align: left; }
+.club #roomScore thead { color: #52695e; font-size: .85em; }
+.club #roomScore td:last-child { font-weight: 700; color: #245e44; }
 .club #customTime input { width: 4.3em; font: inherit; padding: 6px; }
 .club .turn-strip { position: sticky; top: 0; z-index: 1; margin-top: 12px; padding: 9px 12px; border: 1px solid #bfccc5; border-left: 5px solid #586b60; border-radius: 8px; background: #f3f6f4; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; }
 .club .turn-strip[data-side=red] { color: #81272b; border-left-color: #ba3138; background: #fff1ee; }
@@ -30,4 +36,5 @@
   .club { padding: 12px 8px 32px; }
   .club #match { padding: 12px 4px; }
   .club #match > :not(svg) { margin-inline: 8px; }
+  .club #roomScore { width: calc(100% - 16px); }
 }

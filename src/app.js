@@ -1,4 +1,4 @@
-﻿import {
+import {
   BOARD_SIZE,
   PIECES,
   SIDES,
@@ -39,7 +39,7 @@ const BOARD_H = HEX_H * 10.7;
 const PROMOTION_TYPES = ["queen", "rook", "bishop", "knight", "advisor"];
 const ENEMY_PROMOTION_TYPES = [...PROMOTION_TYPES, "pawn"];
 const SETUP_TYPES = ["king", "queen", "rook", "bishop", "knight", "advisor", "pawn"];
-const RULE_VERSION = "dark-reveal-a11-20260615";
+const RULE_VERSION = "1.5";
 const DEBUG_STATE_ID = "hex-debug-state";
 const GAME_SESSION_STORAGE_KEY = "hex-chess-session-v1";
 const DEFAULT_EVOLUTION_PARALLEL_GAMES = 6;

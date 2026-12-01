@@ -56,17 +56,28 @@ try{
     const wait=api(path+'?since='+offer.revision,'GET',undefined,guest.key);
     const [,fresh]=await post(host.key,'rematch',offer.revision,{decision:'accept'});
     assert.equal(fresh.round,2);assert.equal(fresh.side,'red');assert.equal(fresh.turn,'red');
+    assert.deepEqual(fresh.score,{hostWins:0,guestWins:0,draws:0});
     assert.deepEqual([fresh.ply,fresh.last,fresh.winner,fresh.captured.length],[0,null,null,0]);
     assert.equal((await wait)[1].side,'green');
     if(variant==='dark-reveal')assert(fresh.pieces.every(p=>p.type===null));
     assert.equal((await post(host.key,'rematch',offer.revision,{decision:'accept'}))[0],409);
     assert.equal((await post(guest.key,'play',fresh.revision,{piece:p.id,i:0}))[0],409);
     const [,end]=await post(guest.key,'resign',fresh.revision);assert.equal(end.winner,'red');assert(!end.closed);
-    offer=await propose(host.key,false);
+    assert.deepEqual(end.score,{hostWins:1,guestWins:0,draws:0});
+    offer=await propose(host.key,true);
     const [,again]=await post(guest.key,'rematch',offer.revision,{decision:'accept'});
-    assert.equal(again.round,3);assert.equal(again.side,'green');assert.equal(again.winner,null);
+    assert.equal(again.round,3);assert.equal(again.side,'red');assert.equal(again.winner,null);
+    assert.deepEqual(again.score,end.score);
+    const [,secondWin]=await post(guest.key,'resign',again.revision);
+    assert.equal(secondWin.winner,'green');
+    assert.deepEqual(secondWin.score,{hostWins:2,guestWins:0,draws:0});
+    offer=await propose(host.key,false);
+    await post(guest.key,'rematch',offer.revision,{decision:'accept'});
     offer=await propose(guest.key,false);await api(path+'/leave','POST',{},host.key);
     s=await snap(guest.key);assert(s.closed);assert.equal(s.rematch,null);
+    assert.deepEqual(s.score,{hostWins:2,guestWins:1,draws:0});
+    await api(path+'/leave','POST',{},guest.key);
+    assert.deepEqual((await snap(guest.key)).score,s.score);
     assert.equal((await post(guest.key,'rematch',s.revision,{decision:'offer',swap:true}))[0],409);
   }
   for(const variant of ['classic','dark-reveal']){
@@ -91,10 +102,12 @@ try{
     assert.equal(moved.drawOffer,null);
     pending=await offer();
     const [,drawn]=await decide(guest.key,pending.revision,'accept');assert.equal(drawn.winner,'draw');assert.equal(drawn.clock.active,null);
+    assert.deepEqual(drawn.score,{hostWins:0,guestWins:0,draws:1});
     assert.equal(drawn.drawOffer,null);assert.equal((await snap(host.key)).winner,'draw');
     assert.equal((await decide(guest.key,pending.revision,'accept'))[0],409);
     const [,again]=await decide(guest.key,drawn.revision,'offer','rematch');
     const [,fresh]=await decide(host.key,again.revision,'accept','rematch');assert.equal(fresh.winner,null);assert.equal(fresh.round,2);
+    assert.deepEqual(fresh.score,drawn.score);
     await api(path+'/leave','POST',{},host.key);
   }
   const [,timed]=await api('/api/rooms','POST',{variant:'classic',seconds:2,roomControls:1});
@@ -110,6 +123,7 @@ try{
   assert.equal(switched.clock.active,'green');
   const [,expired]=await api(timedPath+'?since='+switched.revision,'GET',undefined,timed.key);
   assert.equal(expired.winner,'red');assert.equal(expired.clock.green,0);assert.equal(expired.clock.active,null);
+  assert.deepEqual(expired.score,{hostWins:1,guestWins:0,draws:0});
   assert.equal(expired.clock.red,switched.clock.red);
   const [,offer]=await api(timedPath+'/rematch','POST',{decision:'offer',swap:true,rev:expired.revision},timed.key);
   const [,reset]=await api(timedPath+'/rematch','POST',{decision:'accept',rev:offer.revision},timedGuest.key);

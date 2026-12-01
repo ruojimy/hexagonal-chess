@@ -93,7 +93,7 @@ function publicRoom(room) {return {id:room.id,variant:room.state.variant,joined:
 function view(room,player) {
   const state=room.state;
   const side=player==='host'?room.hostSide:opposite(room.hostSide);
-  return {...publicRoom(room),side,isHost:player==='host',round:room.round,closed:room.closed,
+  return {...publicRoom(room),side,isHost:player==='host',round:room.round,closed:room.closed,score:room.score,
     clock:room.seconds?{red:remaining(room,'red'),green:remaining(room,'green'),active:room.clock.active}:null,
     peerCanRematch:player==='host'?room.guestControls:room.hostControls,
     canDraw:room.hostDraw&&room.guestDraw,
@@ -105,6 +105,12 @@ function view(room,player) {
     last:room.last,ply:state.moveLog.length};
 }
 function notify(room) {
+  const winner=room.state.winner;
+  if(room.guest && winner && room.scoredRound!==room.round){
+    const result=winner==='draw'?'draws':winner===room.hostSide?'hostWins':'guestWins';
+    room.score[result]++;
+    room.scoredRound=room.round;
+  }
   room.revision++;room.updated=stamp();
   for(const finish of [...room.watch.values()]) finish();
 }
@@ -167,6 +173,7 @@ const server=http.createServer(async(req,res)=>{
       if(!Number.isSafeInteger(seconds)||seconds<0||seconds>7200)fail(400,'每方总用时可选不限时或 1 秒至 120 分钟');
       const id=randomBytes(5).toString('hex'),room={id,host:token(),guest:null,hostSide,round:1,closed:false,offer:null,state:newBoard(b.variant),revision:0,updated:stamp(),watch:new Map(),last:null};
       room.seconds=seconds;resetClock(room);room.hostControls=b.roomControls===1;room.guestControls=false;
+      room.score={hostWins:0,guestWins:0,draws:0};room.scoredRound=0;
       room.hostDraw=b.drawOffers===true;room.guestDraw=false;
       rooms.set(id,room);return send(res,201,{id,key:room.host,side:hostSide});
     }
@@ -194,7 +201,7 @@ const server=http.createServer(async(req,res)=>{
     }
     if(req.method==='POST'&&action==='leave'){
       if(!room.closed){
-        if(!room.state.winner){room.state.winner=opposite(side);room.state.status=room.guest?'对方离开，棋局结束':'房间已关闭';}
+        if(!room.state.winner){room.state.winner=opposite(side);room.state.status=room.guest?(side==='red'?'红方退出，绿方胜':'绿方退出，红方胜'):'房间已关闭';}
         stopClock(room,received);room.closed=true;room.offer=null;notify(room);
       }
       if(!room.guest)rooms.delete(room.id);return send(res,200,{ok:true});

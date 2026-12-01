@@ -105,10 +105,25 @@ function drawRoomActions(g){
   if(g.rematch.mine)box.append(button('撤回',()=>respond('cancel')));
   else box.append(button('同意重开',()=>respond('accept')),button('拒绝',()=>respond('decline')));
 }
+function drawScore(g){
+  const table=$('roomScore');
+  table.hidden=!g.joined||!g.score;
+  if(table.hidden)return;
+  const {hostWins,guestWins,draws}=g.score;
+  const body=table.tBodies[0];
+  body.replaceChildren();
+  for(const [name,mine,wins,losses] of [['房主',g.isHost,hostWins,guestWins],['客方',!g.isHost,guestWins,hostWins]]){
+    const row=body.insertRow(),player=document.createElement('th');
+    player.scope='row';player.textContent=name+(mine?'（你）':'（对手）');
+    row.append(player);
+    for(const value of [wins,draws,losses,wins+draws/2])row.insertCell().textContent=value;
+  }
+}
 function draw(){
   const g=game;if(!g)return;
   $('roomname').textContent=label(g.variant)+' · '+g.id+(g.round?' · 第 '+g.round+' 局':'');
   drawRoomActions(g);
+  drawScore(g);
   const active=g.joined&&!g.winner&&!g.closed;
   const turn=active?(g.turn===g.side?'轮到你行棋':'等待对手行棋'):g.joined?g.status:'等待对手加入';
   $('turnStrip').dataset.side=active?g.turn:'';

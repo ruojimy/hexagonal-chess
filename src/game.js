@@ -1,4 +1,6 @@
 export const BOARD_SIZE = 10;
+export const NO_PROGRESS_PLIES = 120;
+const noProgressMessage = `连续 ${NO_PROGRESS_PLIES} 个半回合未动兵或吃子，和棋`;
 
 export function tileTone(c, r) {
   // Odd and even columns are offset by half a hex.
@@ -922,14 +924,17 @@ function ensureSearchPieceLayout(pieces) {
 function updateSearchOutcome(state) {
   state.winner = null;
   if (state.variant === VARIANTS.darkReveal) {
-    state.winner = darkRevealWinner(state);
+    state.winner = darkRevealWinner(state) ?? (state.halfmoveClock >= NO_PROGRESS_PLIES ? "draw" : null);
     return;
   }
   const redKing = state.pieces.some((piece) => piece.side === "red" && piece.type === "king");
   const greenKing = state.pieces.some((piece) => piece.side === "green" && piece.type === "king");
   if (!redKing || !greenKing) {
     state.winner = redKing ? "red" : greenKing ? "green" : "draw";
-  } else if (isBareKingsDraw(state) || state.halfmoveClock >= 60 || isThreefoldRepetition(state)) {
+  } else if (state.halfmoveClock >= NO_PROGRESS_PLIES) {
+    // A mating move on the last quiet ply still wins.
+    updateStatus(state);
+  } else if (isBareKingsDraw(state) || isThreefoldRepetition(state)) {
     state.winner = "draw";
   }
 }
@@ -945,6 +950,11 @@ export function updateStatus(state) {
     if (!hasAnyBaseLegalMove(state.turn, state)) {
       state.winner = "draw";
       state.status = "\u63ed\u68cb\u6a21\u5f0f\uff1a\u65e0\u5408\u6cd5\u8d70\u6cd5\uff0c\u548c\u68cb";
+      return;
+    }
+    if (state.halfmoveClock >= NO_PROGRESS_PLIES) {
+      state.winner = "draw";
+      state.status = noProgressMessage;
       return;
     }
     state.status = `${SIDES[state.turn].name}\u884c\u68cb`;
@@ -967,6 +977,9 @@ export function updateStatus(state) {
   } else if (!hasMove) {
     state.winner = "draw";
     state.status = "无合法走法，和棋";
+  } else if (state.halfmoveClock >= NO_PROGRESS_PLIES) {
+    state.winner = "draw";
+    state.status = noProgressMessage;
   } else if (hasEmergencyMove && inCheck) {
     state.status = `${SIDES[state.turn].name}被将军，王应急斜走激活`;
   } else if (hasEmergencyMove) {
@@ -974,9 +987,6 @@ export function updateStatus(state) {
   } else if (isThreefoldRepetition(state)) {
     state.winner = "draw";
     state.status = "\u4e09\u6b21\u91cd\u590d\u5c40\u9762\uff0c\u548c\u68cb";
-  } else if ((state.halfmoveClock ?? 0) >= 60) {
-    state.winner = "draw";
-    state.status = "60\u6b65\u672a\u52a8\u5175\u6216\u5403\u5b50\uff0c\u548c\u68cb";
   } else if (inCheck) {
     state.status = `${SIDES[state.turn].name}被将军`;
   } else {
